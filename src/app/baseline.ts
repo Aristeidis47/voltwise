@@ -9,6 +9,26 @@ export function exitFeeView(fee: FeeEvidence) {
       ? 'Ρητά μηδενικό τέλος στους συγκεκριμένους demo όρους. Δεν προσθέτει εφάπαξ επιβάρυνση στο σενάριο, αλλά η σύγκριση παραμένει μόνο ενέργεια και πάγιο.'
       : `Το τέλος ${formatMoney(fee.amount_cents)} είναι ξεχωριστή εφάπαξ επιβάρυνση αποχώρησης. Μπορεί να περιορίσει ή να υπερκαλύψει τη διαφορά χρέωσης. Δεν προστίθεται στο μηνιαίο κόστος, δεν συμψηφίζεται και δεν υπολογίζεται απόσβεση ή καθαρό όφελος αλλαγής.` };
 }
+export function projectSwitchingCost(result: RecommendationResult) {
+  const current = result.baseline_evaluation;
+  const firstIds = primaryCategory(result).first_program_ids;
+  // When the current plan already leads or ties, keeping it is the first option.
+  const candidate = current && firstIds.includes(current.program.program_id)
+    ? current
+    : result.evaluations.find(e => e.program.program_id === firstIds[0]);
+  if (!current?.charges || !candidate?.charges) return null;
+
+  const currentMonthly = current.charges.total_cents;
+  const candidateMonthly = candidate.charges.total_cents;
+  const monthlyDifference = currentMonthly - candidateMonthly;
+  return {
+    current: { name: current.program.program_name, monthly: currentMonthly, annual: currentMonthly * 12 },
+    candidate: { name: candidate.program.program_name, monthly: candidateMonthly, annual: candidateMonthly * 12 },
+    monthlyDifference, annualDifference: monthlyDifference * 12,
+    percentage: currentMonthly > 0 ? monthlyDifference / currentMonthly : null,
+    variable: current.program.price_type === 'VARIABLE_SNAPSHOT' || candidate.program.price_type === 'VARIABLE_SNAPSHOT',
+  };
+}
 export function buildBaselineView(result: RecommendationResult, candidateIds?: readonly string[]) {
   const baseline = result.baseline_evaluation;
   const contract = result.normalized_scenario?.current_contract;

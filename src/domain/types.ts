@@ -1,3 +1,4 @@
+import type { ConsumptionPreset } from './consumptionPresets.ts';
 import type { Exact } from './exact.ts';
 
 export type Answer = 'YES' | 'NO' | 'UNKNOWN';
@@ -29,7 +30,7 @@ export interface UserScenario {
   readonly revision: number;
   readonly purpose: 'EXISTING_SUPPLY' | 'NEW_SUPPLY';
   readonly consumption_source: 'BILL_MANUAL' | 'INDICATIVE' | 'DEMO_SAMPLE';
-  readonly indicative_preset: 'KWH_150' | 'KWH_300' | 'KWH_600' | 'CUSTOM' | null;
+  readonly indicative_preset: ConsumptionPreset | 'CUSTOM' | null;
   readonly meter_type: Meter;
   readonly consumption: Consumption;
   readonly priority: Priority;

@@ -5,12 +5,35 @@ import { DEMO_BILL_SAMPLE } from '../data/demoBill.ts';
 import { recommend } from '../domain/recommend.ts';
 import { exactKey } from '../domain/exact.ts';
 import { scenario, total } from '../tests/fixtures.ts';
-import { buildBaselineView, exitFeeView } from './baseline.ts';
+import { buildBaselineView, exitFeeView, projectSwitchingCost } from './baseline.ts';
 import { applyBillSample, contractSelection, selectDemoContract, setContractFeeKnowledge, updateDraft } from './optional.ts';
 import { changeMeter, changeSource, emptyForm, formFromScenario, toUserScenario, validateConsumptionDraft, validateFormStep } from './onboarding.ts';
 import { createTrialDraft, evaluateTrial, trialInput } from './trial.ts';
 
 const form = () => ({ ...emptyForm, purpose: 'EXISTING_SUPPLY' as const, source: 'BILL_MANUAL' as const, meter: 'SINGLE' as const, total: '900', days: '90', priority: 'LOWEST_SCENARIO_COST' as const, e_bill: 'NO' as const, direct_debit: 'NO' as const });
+it('projects twelve comparable periods and respects the selected priority', () => {
+  const saving = projectSwitchingCost(recommend(scenario({ current_contract: demoContract('A1') }), DEMO_CATALOG));
+  assert(saving);
+  assert.deepEqual([saving.current.annual, saving.candidate.annual, saving.monthlyDifference, saving.annualDifference, saving.percentage], [60000, 51600, 700, 8400, 0.14]);
+  assert(saving.variable);
+  const higher = projectSwitchingCost(recommend(scenario({ priority: 'FIXED_RATE', current_contract: demoContract('B1') }), DEMO_CATALOG));
+  assert.equal(higher?.annualDifference, -3600);
+  const equal = projectSwitchingCost(recommend(scenario({ current_contract: demoContract('B1') }), DEMO_CATALOG));
+  assert.equal(equal?.annualDifference, 0);
+  for (const current_contract of [null, demoContract('D1')]) {
+    assert.equal(projectSwitchingCost(recommend(scenario({ current_contract }), DEMO_CATALOG)), null);
+  }
+});
+it('accepts the new one-person profile and records manual edits as custom', () => {
+  const indicative = { ...form(), source: 'INDICATIVE' as const, indicative_preset: 'KWH_220' as const, indicative_total: '220' };
+  const original = toUserScenario(indicative, null);
+  assert(original.ok);
+  assert.equal(formFromScenario(original.value).indicative_total, '220');
+  assert.equal(toUserScenario({ ...indicative, indicative_total: '225' }, null).ok, false);
+  const edited = toUserScenario({ ...indicative, indicative_total: '225', indicative_preset: 'CUSTOM' }, null);
+  assert(edited.ok);
+  assert.equal(formFromScenario(edited.value).indicative_total, '225');
+});
 it('optional routes are not required for the ordinary manual flow', () => {
   const parsed = toUserScenario(form(), null); assert(parsed.ok);
   const result = recommend(parsed.value, DEMO_CATALOG), view = buildBaselineView(result);

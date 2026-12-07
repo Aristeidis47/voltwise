@@ -13,7 +13,7 @@ async function fits(page) { assert(await page.evaluate(() => document.documentEl
 const next = page => page.getByRole('button', { name: 'Συνέχεια', exact: true }).click();
 const radio = (page, name) => page.getByRole('radio', { name, exact: true }).locator('..').click();
 async function start(width, purpose = 'Έχω συμβόλαιο') {
-  const context = await browser.newContext({ viewport: { width, height: 820 }, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width, height: 820 }, isMobile: true, hasTouch: true, offline: url.startsWith('file:') });
   const page = await context.newPage(); page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('response', r => { if (r.status() >= 400) failedResponses.push(r.url()); });
@@ -21,9 +21,11 @@ async function start(width, purpose = 'Έχω συμβόλαιο') {
   await page.goto(url); await page.getByRole('button', { name: 'Ας ξεκινήσουμε' }).click(); await radio(page, purpose); return page;
 }
 async function selectContract(page, id, unknown = false) {
-  await page.getByText('Σημερινό πρόγραμμα · προαιρετικό', { exact: true }).click();
   await page.locator('#current-demo-program').selectOption(id);
-  if (unknown) await page.locator('input[name="contract-fee"][value="UNKNOWN"]').check();
+  if (unknown) {
+    await page.getByText('Όροι του σημερινού προγράμματος', { exact: true }).click();
+    await page.locator('input[name="contract-fee"][value="UNKNOWN"]').check();
+  }
 }
 async function manual(page) {
   await radio(page, 'Έχω στοιχεία λογαριασμού'); await radio(page, 'Μονή μέτρηση');
@@ -35,6 +37,8 @@ async function finish(page) {
   for (const [name, value] of [['priority', 'LOWEST_SCENARIO_COST'], ['e_bill', 'NO'], ['direct_debit', 'NO']]) await page.locator(`input[name="${name}"][value="${value}"]`).locator('..').click();
   await next(page); await fits(page); await page.getByRole('button', { name: 'Δες τη σύγκριση' }).click();
   await page.getByRole('heading', { name: 'Αποτελέσματα demo', exact: true }).waitFor(); await fits(page);
+  const charges = page.getByText('Χρεώσεις σημερινού προγράμματος και τέλος αποχώρησης', { exact: true });
+  if (await charges.count()) await charges.click();
 }
 const attr = (page, test, name = 'data-cents') => page.getByTestId(test).getAttribute(name);
 async function sample(page) {
@@ -45,6 +49,7 @@ try {
   {
     const page = await start(360); await next(page); await manual(page); await finish(page);
     assert.equal(await page.getByTestId('baseline-total').count(), 0);
+    assert.equal(await page.getByTestId('switching-impact').count(), 0);
     assert.equal(await page.locator('[data-baseline-difference]').count(), 0);
     assert.equal(await page.getByTestId('first-programs').getAttribute('data-program-ids'), 'B1');
     cases.push({ case: 'ordinary-flow-skips-both-optional-routes', width: 360, passed: true }); await page.context().close();
@@ -62,6 +67,11 @@ try {
     await next(page); assert.equal(await page.evaluate(() => document.activeElement?.id), 'field-sample_confirmed');
     assert((await page.getByRole('alert').innerText()).includes('επιβεβαίωσε'));
     await page.keyboard.press('Space'); await finish(page);
+    const annual = page.getByTestId('switching-impact');
+    assert.equal(await annual.getAttribute('data-annual-difference'), '8400');
+    assert((await annual.innerText()).includes('14'));
+    assert((await page.locator('.switching-chart').innerText()).includes('516,00 €'));
+    await page.locator('.switching-summary').screenshot({ path: resolve(output, 'annual-cost-320.png') });
     assert.equal(await attr(page, 'baseline-total'), '5000');
     assert.equal(await page.locator('[data-baseline-alternative="B1"]').getAttribute('data-cents'), '4300');
     assert.equal(await page.locator('[data-baseline-difference="B1"]').getAttribute('data-cents'), '700');
@@ -118,7 +128,7 @@ try {
   {
     const page = await start(360); await selectContract(page, 'A1'); await radio(page, 'Νέα παροχή');
     assert.equal(await page.locator('#current-demo-program').count(), 0); await radio(page, 'Έχω συμβόλαιο');
-    await page.getByText('Σημερινό πρόγραμμα · προαιρετικό', { exact: true }).click(); assert.equal(await page.locator('#current-demo-program').inputValue(), '');
+    assert.equal(await page.locator('#current-demo-program').inputValue(), '');
     await radio(page, 'Νέα παροχή'); await next(page); await sample(page); await page.locator('#field-sample_confirmed').check(); await finish(page);
     assert.equal(await page.locator('.baseline-comparison').count(), 0); assert.equal(await page.getByTestId('current-exit-fee').count(), 0);
     assert.equal(await page.getByTestId('first-programs').getAttribute('data-program-ids'), 'B1');

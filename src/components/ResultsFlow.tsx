@@ -9,6 +9,7 @@ import { CostBreakdown, CostScope, DiscountFacts, ProgramAmount, ProgramTags, Pr
 import PairFacts from './PairFacts.tsx';
 import WhatIf from './WhatIf.tsx';
 import BaselineComparison from './BaselineComparison.tsx';
+import SwitchingSummary from './SwitchingSummary.tsx';
 
 type View = 'LIST' | 'DETAIL' | 'COMPARE' | 'WHAT_IF';
 export default function ResultsFlow({ result, catalog, onEdit, onReset, trialResult, trialErrors, onTrialChange, onResetTrial, consumptionSource, isActive = true }: {
@@ -89,10 +90,16 @@ export default function ResultsFlow({ result, catalog, onEdit, onReset, trialRes
         <ProgramTags view={view} noPreference={noPreference} /><p className="provider-label">{view.program.provider_name}</p><h3>{view.program.program_name}</h3>
         {!view.personal && result.primary_category === 'FIXED_RATE' && view.program.price_type === 'VARIABLE_SNAPSHOT' && <p className="outside-preference">Χαμηλότερο κόστος σεναρίου, εκτός της προτεραιότητάς σου για σταθερή τιμή.</p>}
         <ProgramAmount view={view} />
-        <div className="why-block"><h4>{view.personal ? noPreference ? 'Γιατί προηγείται στο κόστος' : 'Γιατί προτείνεται' : 'Γιατί είναι εναλλακτική'}</h4><p>{view.reason[0]}</p><p>{view.reason.find(line => line.startsWith('Ενέργεια'))}</p><p>{view.reason[view.reason.length - 1]}</p></div>
-        <p className="price-caution">{view.price_type_text}</p>
+        <div className="why-block"><p>{view.reason[0]}</p><details className="wizard-help"><summary>Πώς υπολογίστηκε;</summary>
+          <p>{view.reason.find(line => line.startsWith('Ενέργεια'))}</p><p>{view.reason[view.reason.length - 1]}</p><p>{view.price_type_text}</p>
+        </details></div>
         <button id={`featured-details-${view.id}`} className="outline-button" onClick={() => openDetail(view.id, `featured-details-${view.id}`)}>Λεπτομέρειες προγράμματος <span aria-hidden="true">→</span><span className="sr-only"> {view.program.program_name}</span></button>
       </article>)}</div>
+      <SwitchingSummary result={result} />
+      {n?.purpose === 'EXISTING_SUPPLY' && <details className="comparison-details">
+        <summary>Χρεώσεις σημερινού προγράμματος και τέλος αποχώρησης</summary>
+        <BaselineComparison result={result} />
+      </details>}
       <section className="compare-invitation"><div><h2>Δες δύο επιλογές δίπλα δίπλα</h2><p>Ίδιες kWh και όροι, καθαρή σύγκριση παγίου, ενέργειας και προϋποθέσεων.</p></div>
         <button id="open-comparison-bottom" className="primary-button" disabled={model.comparable.length < 2} onClick={() => openCompare(undefined, 'open-comparison-bottom')}>Σύγκριση δύο προγραμμάτων <span aria-hidden="true">↔</span></button>
         {model.comparable.length < 2 && <p className="field-help">Χρειάζονται τουλάχιστον δύο υπολογίσιμα, συμβατά προγράμματα.</p>}
@@ -107,7 +114,6 @@ export default function ResultsFlow({ result, catalog, onEdit, onReset, trialRes
       </section>
       {model.excluded.length > 0 && <details className="excluded-programs"><summary>{model.excluded.length === 1 ? 'Γιατί δεν προτείνεται 1 επιλογή;' : `Γιατί δεν προτείνονται ${model.excluded.length} επιλογές;`}</summary><ul>{model.excluded.map(({ view, reasons }) => <li key={view.id}><strong>{view.program.program_name}</strong>{reasons.map(reason => <p key={reason}>{reason}</p>)}
         <button id={`excluded-details-${view.id}`} className="text-button" onClick={() => openDetail(view.id, `excluded-details-${view.id}`)}>Δες τα στοιχεία<span className="sr-only"> {view.program.program_name}</span></button></li>)}</ul></details>}
-      <BaselineComparison result={result} />
       <CostScope /><button className="text-button" onClick={onReset}>Νέα σύγκριση</button>
     </>}
     {screen === 'DETAIL' && selected && <>

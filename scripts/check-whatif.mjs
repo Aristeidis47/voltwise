@@ -72,10 +72,12 @@ try {
   {
     const page = await makePage(320, { e: 'YES', d: 'YES' }); await open(page); await pair(page, 'C1', 'B1');
     assert.equal(await cents(page, 'C1'), 3300);
+    await page.getByText('Αλλαγή όρων εκπτώσεων', { exact: true }).click();
     await page.locator('input[name="trial-direct_debit"][value="NO"]').check(); await status(page, 'CHANGED');
     assert.equal(await cents(page, 'C1'), 5700); assert.equal(await cents(page, 'B1'), 4300);
     assert.equal(await page.getByTestId('trial-global-winner').getAttribute('data-program-ids'), 'B1');
-    assert((await page.getByTestId('winner-change').innerText()).includes('βασική τιμή, χωρίς έκπτωση'));
+    await page.getByText('Αναλυτικές χρεώσεις και των δύο', { exact: true }).click();
+    assert((await page.locator('.pair-table').innerText()).includes('Δεν εφαρμόστηκε'));
     await page.locator('input[name="trial-direct_debit"][value="UNKNOWN"]').check(); assert.equal(await cents(page, 'C1'), 5700);
     await page.locator('input[name="trial-direct_debit"][value="YES"]').check(); assert.equal(await cents(page, 'C1'), 3300);
     await page.locator('#trial-kwh').fill('350'); assert.equal(await cents(page, 'C1'), 3800);

@@ -12,7 +12,7 @@
 .sample-preview { padding: 18px; border: 1px dashed #829776; border-radius: 12px; margin-bottom: 25px; background: #f5f6ed; }
 .sample-preview > p { margin: 12px 0; font-size: .82rem; }
 .sample-preview h2:focus { outline: none; }
-.wizard:has(.sample-preview) .step-actions, .wizard:has(.optional-route[open]) .step-actions { position: static; }
+.wizard:has(.sample-preview) .step-actions, .wizard:has(.optional-route details[open]) .step-actions { position: static; }
 html:has(.wizard) { scroll-padding-bottom: 110px; }
 .wizard input, .wizard select, .wizard summary { scroll-margin-bottom: 110px; }
 .sample-document { padding: 12px; border: 1px solid var(--line); background: white; border-radius: 7px; font-size: .84rem; }

@@ -1,4 +1,4 @@
-import { answerLabels, monetaryFact, RESULT_COST_LABEL } from '../app/results.ts';
+import { answerLabels, monetaryFact } from '../app/results.ts';
 import type { ProgramView } from '../app/results.ts';
 import { formatExact, formatMoney } from '../domain/exact.ts';
 import { validFee } from '../domain/normalize.ts';
@@ -15,7 +15,7 @@ export function ProgramAmount({ view }: { view: ProgramView }) {
   return <div className="program-amount" data-amount-cents={view.total_cents ?? undefined}>
     {view.total_cents === null ? <strong className="no-amount">Δεν υπολογίζεται κόστος</strong>
       : <><strong>{formatMoney(view.total_cents)}</strong><span> / 30 ημέρες</span></>}
-    <p>{RESULT_COST_LABEL}</p><p>Χωρίς ΦΠΑ · Δεν είναι τελικός λογαριασμός</p>
+    <p>Ενέργεια και πάγιο · χωρίς ΦΠΑ</p>
   </div>;
 }
 const zoneNames: Record<EnergyLine['zone'], string> = { UNIFIED: 'Ενιαία χρέωση', NORMAL: 'Κανονική ζώνη', REDUCED: 'Μειωμένη ζώνη' };

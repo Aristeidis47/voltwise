@@ -1,0 +1,58 @@
+.profile-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.profile-grid button {
+  min-height: 4.25rem;
+  padding-inline: 0.75rem;
+  align-items: flex-start;
+  text-align: left;
+}
+.profile-grid button strong {
+  font-size: 0.94rem;
+  line-height: 1.25;
+}
+.profile-grid button:last-child {
+  grid-column: 1 / -1;
+  min-height: 2.75rem;
+}
+.wizard-help {
+  margin-block: 0.75rem;
+  font-size: 0.9rem;
+}
+.wizard-help summary, .comparison-details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.optional-route h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+.switching-summary {
+  padding: clamp(1rem, 3vw, 1.65rem);
+  margin-block: 1.25rem;
+  border: 1px solid #bfdcd2;
+  border-radius: 1.2rem;
+  background: #edf8f4;
+  color: #172f2a;
+}
+.switching-summary h2 { margin: 0 0 0.65rem; }
+.switching-impact { display: grid; gap: 0.2rem; }
+.switching-impact > strong { font-size: clamp(1.45rem, 5vw, 2.35rem); }
+.switching-impact small { font-size: 0.95rem; }
+.switching-chart {
+  display: grid;
+  gap: 0.95rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 0.85rem;
+  background: #fff;
+}
+.switching-chart figcaption { font-weight: 700; }
+.switching-bar { display: grid; gap: 0.3rem; }
+.switching-bar-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 0.75rem; }
+.switching-bar-track { height: 0.6rem; background: #e2eeea; border-radius: 1rem; }
+.switching-bar-track div { height: 100%; background: #567169; border-radius: inherit; }
+.switching-bar.featured .switching-bar-track div { background: #157357; }
+.comparison-details { margin-block: 0.75rem; }
+.trial-change-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.65rem; margin-block: 0.85rem; }
+.trial-change-card { display: grid; gap: 0.25rem; padding: 0.85rem; border: 1px solid #cfe0da; border-radius: 0.75rem; background: #fff; }

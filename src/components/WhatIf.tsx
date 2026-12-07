@@ -54,7 +54,7 @@ export default function WhatIf({ initial, active, errors, catalog, draft, range,
     <section className="scenario-summary"><p className="mini-label">Αρχικό σενάριο · παραμένει αποθηκευμένο</p>
       <p><strong>{formatExact(base.total_kwh_30)} kWh / 30 ημέρες</strong></p>
       <p className="field-help">{priorityLabels[base.priority]} · Πρώτα: {names(original.primary.first_program_ids)}.</p>
-      <p className="field-help">Ηλεκτρονικός λογαριασμός: {answerLabels[base.condition_answers.e_bill]} · Πάγια εντολή: {answerLabels[base.condition_answers.direct_debit]}.</p>
+        <details className="wizard-help"><summary>Αρχικοί όροι εκπτώσεων</summary><p className="field-help">Ηλεκτρονικός λογαριασμός: {answerLabels[base.condition_answers.e_bill]} · Πάγια εντολή: {answerLabels[base.condition_answers.direct_debit]}.</p></details>
     </section>
     <section className="trial-controls" aria-labelledby="trial-controls-title"><h2 id="trial-controls-title">Το δικό σου δοκιμαστικό σενάριο</h2>
       <div className="trial-live-summary" data-testid="trial-live-summary" aria-hidden="true">{!active ? <><strong>Διόρθωσε τα στοιχεία δοκιμής</strong><span>Τα ποσά και τα όρια έχουν κρυφτεί.</span></> : pairReady ? <><span>Οικονομικότερο στο ζευγάρι · {formatExact(n!.total_kwh_30)} kWh / 30 ημέρες</span><strong>{names(change?.after ?? null)} · {formatMoney(Math.min(selected[0]!.total_cents!, selected[1]!.total_cents!))}</strong></> : <><strong>Δεν υπολογίζεται το επιλεγμένο ζευγάρι</strong><span>Έλεγξε κατανομή ζωνών και επιλογές.</span></>}</div>
@@ -76,8 +76,10 @@ export default function WhatIf({ initial, active, errors, catalog, draft, range,
         <button className="text-button" onClick={() => { const d = createTrialDraft(base); onDraft({ ...draft, share_text: d.share_text, share_override: null }); }}>Επαναφορά αρχικής κατανομής</button>
       </div>}
       {base.meter_type === 'UNKNOWN' && <p className="inline-note">Με άγνωστη μέτρηση συγκρίνονται μόνο ενιαίες τιμές. Διόρθωσε τα αρχικά στοιχεία για αλλαγή τύπου μέτρησης.</p>}
-      <div className="trial-conditions">{([['E_BILL', 'e_bill', 'Ηλεκτρονικός λογαριασμός'], ['DIRECT_DEBIT', 'direct_debit', 'Πάγια εντολή']] as const).filter(([id]) => relevant.includes(id)).map(([, key, title]) => <fieldset key={key}><legend>{title}</legend><div className="trial-radio-group">{(['YES', 'NO', 'UNKNOWN'] as const).map((answer: Answer) => <label key={answer}><input type="radio" name={`trial-${key}`} value={answer} checked={draft.answers[key] === answer} onChange={() => onDraft({ ...draft, answers: { ...draft.answers, [key]: answer } })} /><span>{answerLabels[answer]}</span></label>)}</div></fieldset>)}
-      <p className="field-help">Επηρεάζουν: {affectedPrograms.join(', ')}. «Δεν γνωρίζω» δεν ενεργοποιεί έκπτωση. Δεν ενεργοποιείται πραγματική υπηρεσία.</p></div>
+      {relevant.length > 0 && <details className="comparison-details"><summary>Αλλαγή όρων εκπτώσεων</summary>
+        <div className="trial-conditions">{([['E_BILL', 'e_bill', 'Ηλεκτρονικός λογαριασμός'], ['DIRECT_DEBIT', 'direct_debit', 'Πάγια εντολή']] as const).filter(([id]) => relevant.includes(id)).map(([, key, title]) => <fieldset key={key}><legend>{title}</legend><div className="trial-radio-group">{(['YES', 'NO', 'UNKNOWN'] as const).map((answer: Answer) => <label key={answer}><input type="radio" name={`trial-${key}`} value={answer} checked={draft.answers[key] === answer} onChange={() => onDraft({ ...draft, answers: { ...draft.answers, [key]: answer } })} /><span>{answerLabels[answer]}</span></label>)}</div></fieldset>)}
+          <p className="field-help">Επηρεάζουν: {affectedPrograms.join(', ')}. «Δεν γνωρίζω» δεν ενεργοποιεί έκπτωση.</p></div>
+      </details>}
       <button className="outline-button" onClick={onReset}>Επαναφορά όλης της δοκιμής</button>
     </section>
     <div id="trial-errors">{errors.length > 0 && <div role="alert" className="trial-error"><strong>Δεν υπολογίζεται η δοκιμή</strong>{errors.map((e, i) => <p key={i}>{e.message}</p>)}<p>Διόρθωσε την τιμή για νέα ποσά και όρια. Τα αρχικά αποτελέσματα διατηρούνται.</p></div>}</div>
@@ -97,11 +99,13 @@ export default function WhatIf({ initial, active, errors, catalog, draft, range,
           <strong>{change?.status === 'UNCHANGED' ? 'Δεν αλλάζει ο οικονομικότερος του ζευγαριού' : change?.status === 'BECAME_TIE' ? 'Οι δύο επιλογές ισοφαρίζουν στην ακρίβεια εμφάνισης' : change?.status === 'LEFT_TIE' ? 'Η αρχική ισοπαλία έληξε' : change?.status === 'CHANGED' ? 'Άλλαξε ο οικονομικότερος του ζευγαριού' : 'Δεν τεκμηριώνεται σύγκριση πριν και μετά'}</strong>
           <p>Αρχικά: {names(change?.before ?? null)} → Δοκιμή: {names(change?.after ?? null)}.</p>
           {movementExplanation && <p>{movementExplanation}</p>}
-          {programChanges(initial, active, pair).map(p => <p key={p.id}>{label(p.id)}: {p.before === null ? 'μη υπολογίσιμο αρχικά' : formatMoney(p.before)} → {p.after === null ? 'μη υπολογίσιμο στη δοκιμή' : formatMoney(p.after)} / 30 ημέρες.{p.delta !== null && ` ${p.delta === 0 ? 'Καμία μεταβολή.' : `${p.delta > 0 ? 'Αύξηση' : 'Μείωση'} κατά ${formatMoney(Math.abs(p.delta))} στο ίδιο πρόγραμμα.`}`}</p>)}
-          {selected.filter(v => v?.discount_rule && v.charges).map(v => <p key={v!.id}>{label(v!.id)}: {v!.evaluation.discount_evaluation?.status === 'APPLIED' ? 'όλοι οι όροι επιβεβαιώθηκαν· χρησιμοποιείται η μειωμένη τιμή αντί της βασικής.' : 'δεν επιβεβαιώνονται όλοι οι όροι· χρησιμοποιείται η βασική τιμή, χωρίς έκπτωση.'}</p>)}
-          <p className="field-help">Ενέργεια = kWh × ενεργή τιμή κάθε ζώνης· προστίθεται μία φορά το πάγιο. Οι παρακάτω αναλύσεις δείχνουν τις τιμές και αν πληρούνται οι όροι. Οι διαφορές αφορούν το ίδιο πρόγραμμα πριν και μετά, όχι όφελος αλλαγής συμβολαίου.</p>
+          <div className="trial-change-cards">{programChanges(initial, active, pair).map(p => <div className="trial-change-card" key={p.id}>
+            <strong>{label(p.id)}</strong>
+            <span>{p.before === null ? 'Χωρίς αρχική χρέωση' : formatMoney(p.before)} → {p.after === null ? 'Χωρίς χρέωση στη δοκιμή' : formatMoney(p.after)}</span>
+            {p.delta !== null && <small>{p.delta === 0 ? 'Ίδια χρέωση' : `${p.delta > 0 ? '+' : '−'}${formatMoney(Math.abs(p.delta))}`} / 30 ημέρες</small>}
+          </div>)}</div>
         </div>
-        {pairReady ? <><PairFacts result={active} views={[selected[0]!, selected[1]!]} labelFor={label} />{selected.map(view => <details className="trial-breakdown" key={view!.id}><summary>Αναλυτικά: {label(view!.id)}</summary><CostBreakdown view={view!} /><DiscountFacts view={view!} /></details>)}</>
+        {pairReady ? <><PairFacts result={active} views={[selected[0]!, selected[1]!]} labelFor={label} compact />{selected.map(view => <details className="trial-breakdown" key={view!.id}><summary>Αναλυτικά: {label(view!.id)}</summary><CostBreakdown view={view!} /><DiscountFacts view={view!} /></details>)}</>
           : <div className="inline-note" data-testid="trial-unavailable">Δεν υπάρχουν δύο συμβατά, υπολογίσιμα προγράμματα. Δεν εμφανίζεται σημείο ισοφάρισης.{selected.filter(Boolean).map(v => !v!.charges && <p key={v!.id}>{label(v!.id)}: {v!.reason.join(' ')}</p>)}</div>}
       </section>
       <details className="trial-analysis"><summary>Πότε αλλάζει ο πρώτος της κατηγορίας σου;</summary><p className="field-help">{priorityLabels[base.priority]}. Ακριβείς μαθηματικές ισότητες πριν από στρογγυλοποίηση, με αμετάβλητους όρους και κατανομή. Τα άκρα εμφάνισης είναι στρογγυλοποιημένα.</p>

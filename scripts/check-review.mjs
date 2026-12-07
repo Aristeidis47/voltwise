@@ -31,7 +31,7 @@ async function fits(page) {
 async function enter(page, input, { sample = false } = {}) {
   await page.getByRole('button', { name: 'Ας ξεκινήσουμε' }).click(); await radio(page, input.purpose === 'NEW_SUPPLY' ? 'Νέα παροχή' : 'Έχω συμβόλαιο');
   if (input.current_contract) {
-    await page.getByText('Σημερινό πρόγραμμα · προαιρετικό', { exact: true }).click(); await page.locator('#current-demo-program').selectOption(input.current_contract.program_id);
+    await page.locator('#current-demo-program').selectOption(input.current_contract.program_id);
   }
   await next(page);
   if (sample) {
@@ -143,7 +143,10 @@ try {
   {
     const page = await pageFor(1440); await enter(page, scenario()); await page.getByRole('button', { name: 'Διόρθωση στοιχείων', exact: true }).click();
     await page.getByRole('button', { name: 'Διόρθωση κατανάλωσης', exact: true }).click(); await page.getByRole('button', { name: 'Πίσω', exact: true }).click();
-    assert.equal(await page.locator('#current-demo-program').isVisible(), false); await page.getByRole('button', { name: 'Ακύρωση διορθώσεων', exact: true }).click();
+    assert.equal(await page.locator('#current-demo-program').isVisible(), true);
+    await radio(page, 'Νέα παροχή');
+    assert.equal(await page.locator('#current-demo-program').isVisible(), false);
+    await page.getByRole('button', { name: 'Ακύρωση διορθώσεων', exact: true }).click();
     await page.reload(); assert.equal(await page.getByRole('button', { name: 'Ας ξεκινήσουμε', exact: true }).count(), 1);
     assert((await page.locator('.privacy-note').innerText()).includes('ανανέωση'));
     cases.push({ case: 'desktop-internal-back-and-reload-session-disclosure', width: 1440, passed: true }); await page.context().close();

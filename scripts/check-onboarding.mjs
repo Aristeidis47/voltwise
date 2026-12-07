@@ -103,7 +103,8 @@ try {
     await clickRadio(page, 'Δεν έχω λογαριασμό'); await clickRadio(page, 'Δεν γνωρίζω');
     const input = page.getByLabel('Δική σου ενδεικτική χρήση (kWh / 30 ημέρες)', { exact: true });
     assert.equal(await input.inputValue(), ''); await next(page); assert.equal(await input.getAttribute('aria-invalid'), 'true');
-    await page.getByRole('button', { name: '300 kWh / 30 ημέρες', exact: true }).click();
+    await page.getByRole('button', { name: /Ένα άτομο/ }).click();
+    assert.equal(await input.inputValue(), '220');
     await input.fill('450,5'); await fits(page);
     await preferences(page, 'Δεν έχω σαφή προτίμηση', 'UNKNOWN', 'UNKNOWN'); await enterResults(page, 'B1');
     assert.equal(await page.locator('[data-program-id="B1"]').getAttribute('data-total-cents'), '6257');
@@ -113,7 +114,7 @@ try {
   {
     const page = await pageFor(390); await start(page, 'Νέα παροχή');
     await clickRadio(page, 'Δεν έχω λογαριασμό'); await clickRadio(page, 'Διζωνική μέτρηση'); await clickRadio(page, 'Θα δοκιμάσω ένα ποσοστό');
-    await page.getByRole('button', { name: '300 kWh / 30 ημέρες', exact: true }).click();
+    await page.getByRole('button', { name: /Ζευγάρι/ }).click();
     const share = page.getByLabel('Υπόθεση μεριδίου μειωμένης ζώνης (%)', { exact: true });
     await share.fill('101'); await next(page); assert.equal(await share.getAttribute('aria-invalid'), 'true');
     await share.fill('50'); await fits(page);

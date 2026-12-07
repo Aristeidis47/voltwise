@@ -1,3 +1,4 @@
+import { consumptionPresets, type ConsumptionPreset } from './consumptionPresets.ts';
 import { add, compare, decimal, divide, exactKey, fraction, multiply, ONE, subtract, ZERO } from './exact.ts';
 import type { Exact } from './exact.ts';
 import type { Answers, ContractReference, FeeEvidence, NormalizedScenario, TrialInput, Validated, ValidationError } from './types.ts';
@@ -52,7 +53,7 @@ export function normalizeConsumption(input: unknown): Validated<NormalizedScenar
   if (!Number.isSafeInteger(days) || Number(days) < 1 || Number(days) > 366) fail('period_days', 'INVALID_DAYS', 'Δώσε ακέραιες ημέρες από 1 έως 366.');
   if (input.consumption_source === 'INDICATIVE') {
     if (days !== 30) fail('period_days', 'INDICATIVE_REQUIRES_30_DAYS', 'Το ενδεικτικό σενάριο αφορά 30 ημέρες.');
-    if (!['KWH_150', 'KWH_300', 'KWH_600', 'CUSTOM'].includes(String(input.indicative_preset))) fail('indicative_preset', 'REQUIRED', 'Επίλεξε ενδεικτικό σενάριο.');
+    if (input.indicative_preset !== 'CUSTOM' && !Object.hasOwn(consumptionPresets, String(input.indicative_preset))) fail('indicative_preset', 'REQUIRED', 'Επίλεξε ενδεικτικό σενάριο.');
   } else if (input.indicative_preset != null) fail('indicative_preset', 'UNEXPECTED_PRESET', 'Η αφετηρία αφορά μόνο ενδεικτική χρήση.');
   const read = (field: string, max: number): Exact => {
     try {
@@ -79,7 +80,7 @@ export function normalizeConsumption(input: unknown): Validated<NormalizedScenar
   } else fail('quantity_mode', 'REQUIRED', 'Επίλεξε τρόπο εισαγωγής κατανάλωσης.');
   if (compare(total, fraction(50000)) > 0) fail('consumption', 'PERIOD_KWH_OUT_OF_RANGE', 'Το σύνολο υπερβαίνει το όριο demo.');
   if (input.consumption_source === 'INDICATIVE' && input.indicative_preset !== 'CUSTOM') {
-    const preset = { KWH_150: 150, KWH_300: 300, KWH_600: 600 }[String(input.indicative_preset)];
+    const preset = consumptionPresets[String(input.indicative_preset) as ConsumptionPreset];
     if (preset !== undefined && compare(total, fraction(preset)) !== 0) fail('indicative_preset', 'PRESET_MISMATCH', 'Οι kWh δεν συμφωνούν με την αφετηρία.');
   }
   if (errors.length) return { ok: false, errors };
